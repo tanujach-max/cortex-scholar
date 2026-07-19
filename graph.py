@@ -1,67 +1,62 @@
-"""LangGraph graph definition for Cortex Scholar.
+"""LangGraph workflow definition for Cortex Scholar.
 
-This is the ONLY file that constructs the StateGraph, adds nodes, or defines
-edges. Routing decisions are made by the coordinator node (see
-agents/coordinator.py) — this file simply reads state["next_step"] and wires
-the conditional routing accordingly. No agent node ever calls another agent
-node directly; every agent loops back to the coordinator when it finishes.
+Builds and compiles the graph connecting Coordinator -> Researcher ->
+Summarizer -> Analyzer -> Report. The coordinator is the entry point and
+routing hub; every agent node loops back to it after finishing, and the
+coordinator decides what runs next by setting state["next"].
 """
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
 
-from state import AgentState
+from agents.analyzer import analyzer
 from agents.coordinator import coordinator
-from agents.researcher import research_topic
-from agents.summarizer import summarize_research
-from agents.analyzer import analyze_research
-from agents.report import generate_report
+from agents.report import report
+from agents.researcher import researcher
+from agents.summarizer import summarizer
+from state import AgentState
+from utils.config import *
 
 
-def _route_from_coordinator(state: AgentState) -> str:
-    """Read state["next_step"] and return the matching node key for routing.
+def route_next(state: AgentState) -> str:
+    """Read state["next"] and return the matching node key for routing.
 
     Input : state (AgentState)
-    Output: One of "research" | "summarize" | "analyze" | "report" | "done"
+    Output: one of "researcher" | "summarizer" | "analyzer" | "report" | "end"
     """
-    return state.get("next_step", "done")
+    return state.get("next", "end")
 
 
 def build_graph():
-    """Build and compile the Cortex Scholar LangGraph pipeline.
+    """Build and compile the Cortex Scholar LangGraph workflow.
 
-    Nodes: coordinator, research, summarize, analyze, report.
-    The coordinator is both the entry point and the routing hub — every
-    agent node loops back to it after finishing, and it decides what runs
-    next or ends the graph by setting state["next_step"].
-
-    Output: A compiled LangGraph graph exposing .invoke(initial_state),
-            to be imported and called from app.py.
+    Nodes: coordinator, researcher, summarizer, analyzer, report.
+    Output: A compiled LangGraph graph exposing .invoke(initial_state).
     """
-    graph = StateGraph(AgentState)
+    workflow = StateGraph(AgentState)
 
-    graph.add_node("coordinator", coordinator)
-    graph.add_node("research", research_topic)
-    graph.add_node("summarize", summarize_research)
-    graph.add_node("analyze", analyze_research)
-    graph.add_node("report", generate_report)
+    workflow.add_node("coordinator", coordinator)
+    workflow.add_node("researcher", researcher)
+    workflow.add_node("summarizer", summarizer)
+    workflow.add_node("analyzer", analyzer)
+    workflow.add_node("report", report)
 
-    graph.set_entry_point("coordinator")
+    workflow.set_entry_point("coordinator")
 
-    graph.add_conditional_edges(
+    workflow.add_conditional_edges(
         "coordinator",
-        _route_from_coordinator,
+        route_next,
         {
-            "research": "research",
-            "summarize": "summarize",
-            "analyze": "analyze",
+            "researcher": "researcher",
+            "summarizer": "summarizer",
+            "analyzer": "analyzer",
             "report": "report",
-            "done": END,
+            "end": END,
         },
     )
 
-    graph.add_edge("research", "coordinator")
-    graph.add_edge("summarize", "coordinator")
-    graph.add_edge("analyze", "coordinator")
-    graph.add_edge("report", "coordinator")
+    workflow.add_edge("researcher", "coordinator")
+    workflow.add_edge("summarizer", "coordinator")
+    workflow.add_edge("analyzer", "coordinator")
+    workflow.add_edge("report", "coordinator")
 
-    return graph.compile()
+    return workflow.compile()
