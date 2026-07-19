@@ -1,77 +1,88 @@
-"""Report generation agent for Cortex Scholar.
+"""
+agents/report.py
 
-Assembles the final professional, Markdown-formatted research report from
-the summary and analysis produced by earlier agents in the pipeline.
+Member 4 — Report Agent
+
+Generates a professional Markdown report from the accumulated research
+pipeline state. Sections: Executive Summary, Research Findings, Analysis,
+References.
 """
 
 from state import AgentState
-from utils.config import llm
+from utils.config import *
 
 
-def report(state: AgentState) -> AgentState:
-    """Generate a structured Markdown report and store it in state["report"].
-
-    Input : state["topic"], state["summary"], state["analysis"],
-            state["search_results"]
-    Action: Prompts the shared LLM to assemble a professional report with
-            Executive Summary, Research Findings, Analysis, and References
-            sections.
-    Output: Returns state with state["report"] (str, Markdown) populated.
+def _build_references(search_results: list) -> str:
     """
-    topic = state.get("topic", "")
-    summary = state.get("summary", "")
-    analysis = state.get("analysis", "")
-    search_results = state.get("search_results", [])
+    Build a Markdown References section from search_results.
 
-    references = _format_references(search_results)
-    prompt = _build_report_prompt(topic, summary, analysis, references)
-
-    response = llm.invoke(prompt)
-    state["report"] = response.content
-
-    return state
-
-
-def _build_report_prompt(
-    topic: str, summary: str, analysis: str, references: str
-) -> str:
-    """Build the LLM prompt for the final report.
-
-    Input : topic, summary, analysis, references (all str)
-    Output: A single prompt string requesting a 4-section Markdown report
+    Input : search_results - list of dicts, each optionally containing
+            "title" and "url" keys (as returned by the web_search tool).
+    Output: A Markdown-formatted bullet list of references.
     """
-    return (
-        "You are a professional research report writer. Using the material "
-        "below, write a complete Markdown research report on the topic "
-        f'"{topic}".\n\n'
-        "The report must contain exactly these sections, as Markdown "
-        "headings, in this order:\n"
+    if not search_results:
+        return "- No sources were available for this research run."
+
+    references = []
+    for result in search_results:
+        title = result.get("title", "Untitled source")
+        url = result.get("url", "")
+        if url:
+            references.append(f"- [{title}]({url})")
+        else:
+            references.append(f"- {title}")
+    return "\n".join(references)
+
+
+def _build_prompt(state: AgentState) -> str:
+    """
+    Construct the LLM prompt used to generate the final report.
+
+    Input : state - the current AgentState with topic, summary, analysis,
+            and search_results populated.
+    Output: A prompt string instructing the LLM to produce a Markdown
+            report with the required sections.
+    """
+    references_section = _build_references(state["search_results"])
+
+    prompt = (
+        "You are a professional research report writer. Using the "
+        "information below, write a well-structured Markdown research "
+        "report.\n\n"
+        f"Topic: {state['topic']}\n\n"
+        f"Summary:\n{state['summary']}\n\n"
+        f"Analysis:\n{state['analysis']}\n\n"
+        "Write the report with EXACTLY these Markdown sections, in this "
+        "order, using level-2 headings (##):\n"
         "## Executive Summary\n"
         "## Research Findings\n"
         "## Analysis\n"
         "## References\n\n"
-        f"Summary of research:\n{summary}\n\n"
-        f"Analysis of findings:\n{analysis}\n\n"
-        f"Sources to cite in the References section:\n{references}\n\n"
-        "Write in clear, professional prose. Do not include any text "
-        "outside the four sections above."
+        "For the References section, use exactly the following list "
+        "(do not invent new sources):\n"
+        f"{references_section}\n\n"
+        "Return only the Markdown report, with no additional commentary."
     )
+    return prompt
 
 
-def _format_references(search_results: list) -> str:
-    """Format raw search results into a simple reference list for the prompt.
-
-    Input : search_results (list[dict]) — each item may contain "title" and
-            "url" keys, depending on the researcher agent's output shape
-    Output: A newline-separated string of "- title (url)" entries
+def report_agent(state: AgentState) -> AgentState:
     """
-    if not search_results:
-        return "No sources available."
+    Generate the final professional Markdown report.
 
-    lines = []
-    for item in search_results:
-        title = item.get("title") or item.get("source") or "Untitled source"
-        url = item.get("url", "")
-        lines.append(f"- {title} ({url})" if url else f"- {title}")
+    Input : state["topic"], state["summary"], state["analysis"],
+            state["search_results"]
+    Action: Builds a prompt from the above fields and calls the Groq LLM
+            client configured in utils/config.py.
+    Output: Returns state with state["report"] (str, Markdown) populated
+            and state["next"] set to indicate the pipeline is complete.
+    """
+    prompt = _build_prompt(state)
 
-    return "\n".join(lines)
+    response = llm.invoke(prompt)
+    report_text = getattr(response, "content", None) or str(response)
+
+    state["report"] = report_text.strip()
+    state["next"] = "end"
+
+    return state
