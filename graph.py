@@ -60,3 +60,8 @@ def build_graph():
     workflow.add_edge("report", "coordinator")
 
     return workflow.compile()
+
+
+# Module-level compiled graph instance, so other files can simply do
+# `from graph import graph` instead of calling build_graph() themselves.
+graph = build_graph()
