@@ -1,0 +1,10 @@
+streamlit
+langgraph
+langchain
+langchain-groq
+tavily-python
+python-dotenv
+groq
+pydantic
+typing_extensions
+requests
