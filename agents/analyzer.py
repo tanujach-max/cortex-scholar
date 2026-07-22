@@ -7,6 +7,8 @@ to the report node.
 """
 from groq import Groq
 
+from typing import List, Dict
+
 from state import AgentState
 from utils.config import *
 

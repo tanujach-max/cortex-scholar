@@ -9,6 +9,7 @@ os.environ directly, so there is one source of truth for configuration.
 import os
 
 from dotenv import load_dotenv
+from langchain_groq import ChatGroq
 
 load_dotenv()
 
@@ -24,6 +25,21 @@ TAVILY_MAX_RESULTS: int = int(os.getenv("TAVILY_MAX_RESULTS", "5"))
 # --- General constants ---
 APP_NAME: str = "Cortex Scholar"
 MAX_REPORT_TOKENS: int = 2048
+
+# --- Shared LLM client ---
+# Every agent that needs an LLM (summarizer, analyzer, report, etc.) should
+# import this single object rather than constructing its own ChatGroq
+# instance. This guarantees every agent uses the same model, temperature,
+# and API key with no risk of drift between files.
+#
+# Usage in an agent file:
+#     from utils.config import llm
+#     response = llm.invoke("your prompt here")
+llm = ChatGroq(
+    api_key=GROQ_API_KEY,
+    model=GROQ_MODEL,
+    temperature=GROQ_TEMPERATURE,
+)
 
 
 def validate_config() -> None:

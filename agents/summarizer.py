@@ -4,6 +4,8 @@ duplicate or near-duplicate information, and produces a concise summary
 using the Groq LLM. Writes the result to state["summary"] and routes to
 the analyzer node.
 """
+from typing import Dict, List
+
 from groq import Groq
 
 from state import AgentState

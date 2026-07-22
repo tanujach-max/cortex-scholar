@@ -1,7 +1,7 @@
 """Researcher agent for Cortex Scholar.
-Defines the research_topic LangGraph node, which gathers source material
+Defines the researcher LangGraph node, which gathers source material
 for the user's topic via tools.web_search.search_web and populates
-state["research_data"].
+state["search_results"].
 """
 
 from typing import Dict, List
@@ -30,12 +30,12 @@ def _to_research_data(search_results: List[Dict]) -> List[Dict]:
     ]
 
 
-def research_topic(state: AgentState) -> AgentState:
-    """Gather source material for state["topic"] and populate research_data.
+def researcher(state: AgentState) -> AgentState:
+    """Gather source material for state["topic"] and populate search_results.
 
     Input : state["topic"] (str) — the user's research topic
     Action: Calls tools.web_search.search_web() to gather source material
-    Output: Returns state with state["research_data"] (list[dict]) populated
+    Output: Returns state with state["search_results"] (list[dict]) populated
             Each dict: {"source": str, "content": str, "url": str}
 
     Note: This function performs no LLM prompting — it only calls
@@ -46,25 +46,20 @@ def research_topic(state: AgentState) -> AgentState:
         state: The shared AgentState. Must contain a non-empty "topic".
 
     Returns:
-        The updated AgentState. On success, "research_data" is populated
-        and "status" is set to "in_progress". On failure, "status" is set
-        to "error" and "error_message" describes the failure; the graph's
-        error-handling edge is expected to route from there.
+        The updated AgentState with "search_results" populated on success.
+        On failure, the exception is raised after logging is not silently
+        swallowed — callers should be prepared for this to propagate if
+        search_web itself reports an error status.
     """
-    try:
-        topic = state["topic"]
-        if not topic or not topic.strip():
-            raise ValueError("state['topic'] must be a non-empty string")
+    topic = state["topic"]
+    if not topic or not topic.strip():
+        raise ValueError("state['topic'] must be a non-empty string")
 
-        search_result = search_web(topic)
+    search_result = search_web(topic)
 
-        if search_result["status"] != "success":
-            raise RuntimeError(search_result["message"])
+    if search_result["status"] != "success":
+        raise RuntimeError(search_result["message"])
 
-        state["research_data"] = _to_research_data(search_result["data"])
-        state["status"] = "in_progress"
-    except Exception as e:
-        state["status"] = "error"
-        state["error_message"] = f"[research_topic] {str(e)}"
+    state["search_results"] = _to_research_data(search_result["data"])
 
     return state

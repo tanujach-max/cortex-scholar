@@ -66,7 +66,7 @@ def _build_prompt(state: AgentState) -> str:
     return prompt
 
 
-def report_agent(state: AgentState) -> AgentState:
+def report(state: AgentState) -> AgentState:
     """
     Generate the final professional Markdown report.
 
