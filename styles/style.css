@@ -1,10 +1,16 @@
-/* Cortex Scholar — stylesheet (v2: full-bleed hero redesign)
+/* Cortex Scholar — stylesheet (v4: sticky anchor-nav, About section, footer)
    Loaded and templated by app.py's load_css(). $variable tokens are
    filled in per theme (light/dark) using string.Template before this
    is injected as a single <style> block. No JavaScript anywhere in
-   this project — all motion here is pure CSS. */
+   this project — all motion here is pure CSS, and all navigation is
+   real HTML anchor links (<a href="#id">) plus scroll-behavior/
+   scroll-margin-top below. */
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+
+html {
+    scroll-behavior: smooth;
+}
 
 html, body, [class*="css"] {
     font-family: 'Poppins', sans-serif;
@@ -12,90 +18,153 @@ html, body, [class*="css"] {
 
 .stApp {
     background: $sky_bottom !important;
-    overflow-x: hidden; /* needed for the 100vw full-bleed trick below */
+    overflow-x: hidden; /* safety net against any residual horizontal scrollbar */
 }
 
 .block-container {
-    padding-top: 1rem !important;
-    max-width: 1100px;
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    max-width: 100% !important;
 }
 
-/* ---------- Full-bleed hero ---------- */
-.hero-section {
+/* Anchor-scroll targets: scroll-margin-top offsets the landing position
+   below the sticky navbar's height, so jumping to a section doesn't
+   leave its heading hidden underneath the floating bar. */
+#search-section, #report-section, #about-section {
+    scroll-margin-top: 110px;
+}
+
+/* ---------- Hero (st.container(key="hero") — a REAL DOM parent) ----------
+   Streamlit gives containers created with key="hero" a stable class of
+   the form "st-key-hero" on their wrapper div. Everything called inside
+   `with st.container(key="hero"):` in app.py is a genuine nested child
+   of this div.
+
+   SIZING: aspect-ratio is set to the REAL width/height of the loaded
+   background PNG ($hero_ratio, computed in app.py via Pillow). This is
+   what stops background-size: cover from cropping the sides — the box
+   is shaped like the image, so cover has nothing left over to cut off.
+   min-height/max-height are soft bounds, not fixed targets: max-height
+   only kicks in on ultra-wide monitors (where width/ratio would exceed
+   ~88vh), and min-height only kicks in on very narrow phones (where
+   width/ratio would otherwise squash the hero too short to hold its
+   content). On ordinary desktop/laptop screens, aspect-ratio alone
+   determines the height and neither bound engages. */
+div.st-key-hero {
     position: relative;
-    width: 100vw;
-    left: 50%;
-    margin-left: -50vw;
-    min-height: 92vh;
-    display: flex;
+    width: 100%;
+    aspect-ratio: $hero_ratio;
+    min-height: 420px;
+    max-height: 88vh;
+    border-radius: 0;
+    overflow: hidden;
+    display: flex !important;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem 1.5rem 3rem 1.5rem;
-    overflow: hidden;
-    background: $hero_fallback_bg;
-    transition: background 0.6s ease;
-}
-.hero-bg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; z-index: 0;
-    animation: fadeIn 0.8s ease both;
-}
-.hero-scrim {
-    position: absolute; inset: 0; z-index: 1;
-    background: $hero_scrim;
-}
-.hero-inner {
-    position: relative; z-index: 2; width: 100%;
-    max-width: 720px; margin: 0 auto;
-    display: flex; flex-direction: column; align-items: center;
-    text-align: center;
+    padding: 1.6rem 1.6rem 2.4rem 1.6rem;
+    margin-bottom: 2.2rem;
+
+    background-image: $hero_background;
+    background-size: cover;
+    background-position: center 22%;
+    background-repeat: no-repeat;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.16);
+    animation: fadeIn 0.9s ease both;
 }
 
-/* ---------- Sticky glass navbar ---------- */
-.nav-bar {
-    position: sticky; top: 1rem; z-index: 50;
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 0.6rem 1.2rem; margin-bottom: 2.5rem;
-    width: 100%; max-width: 720px;
+/* Overlay via ::before instead of an extra div — a negative z-index
+   pseudo-element paints above the container's own background-image but
+   below all real (static, in-flow) child content, with no extra markup
+   and no stacking-order guesswork needed. */
+div.st-key-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $hero_scrim;
+    border-radius: 0px;
+}
+
+/* All real content inside the hero container is centered as a column
+   and capped to a readable width automatically, since it's now a true
+   flex child of div.st-key-hero. */
+div.st-key-hero > div {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+/* ---------- Sticky glass navbar (own top-level container, OUTSIDE
+   the hero — see app.py module docstring for why this placement is
+   required for position: sticky to work across the whole page.
+
+   VISUAL OVERLAP: margin-bottom is negative, pulling the hero (which
+   follows immediately after in normal page flow) up underneath this
+   navbar. Combined with the glass blur background, this makes the
+   navbar look like it's floating directly on the hero image, while
+   still being structurally outside the hero's overflow:hidden box —
+   which is what keeps it fully visible with no clipping glitch while
+   scrolling, instead of getting cut in half. */
+div.st-key-navbar {
+    position: sticky; top: 20px; z-index: 100;
+    max-width: 1100px; width: calc(100% - 2.4rem);
+    margin: 20px auto -84px auto;
+    padding: 0.6rem 1.4rem;
+    display: flex; align-items: center;
     background: $card_bg; border: 1px solid $card_border;
-    border-radius: 40px; backdrop-filter: blur(16px);
-    box-shadow: 0 6px 26px rgba(0,0,0,0.10);
+    border-radius: 40px; backdrop-filter: blur(18px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.14);
     animation: fadeDown 0.6s ease both;
 }
-.nav-brand { font-weight: 700; font-size: 1.05rem; color: $text_main !important; }
+.nav-inner {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%;
+}
+.nav-brand {
+    font-weight: 700; font-size: 1.05rem; color: $text_main !important;
+    display: flex; align-items: center; gap: 0.4rem;
+}
+.nav-emoji {
+    display: inline-block;
+    font-size: 1.1rem;
+    line-height: 1;
+    transform: translateY(-1px);
+}
 .nav-links { display: flex; gap: 1.4rem; align-items: center; }
 .nav-link {
     color: $text_soft !important; font-size: 0.9rem; position: relative;
-    padding-bottom: 2px; cursor: default;
+    padding-bottom: 2px; text-decoration: none; cursor: pointer;
 }
 .nav-link::after {
     content: ""; position: absolute; left: 0; bottom: -2px; width: 0; height: 2px;
     background: $accent; transition: width 0.25s ease;
 }
 .nav-link:hover::after { width: 100%; }
+div.st-key-navbar div[data-testid="stHorizontalBlock"] {
+    align-items: center;
+}
 
 /* ---------- Hero text ---------- */
 .hero-title {
-    font-size: 3.1rem; font-weight: 800; text-align: center;
-    color: $text_main !important; line-height: 1.15; margin-bottom: 0.9rem;
-    text-shadow: 0 2px 20px rgba(0,0,0,0.14);
+    font-size: 3rem; font-weight: 800; text-align: center;
+    color: $text_main !important; line-height: 1.15; margin-bottom: 1.1rem;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.18);
     animation: fadeUp 0.7s ease both 0.1s;
 }
 .hero-subtitle {
     text-align: center; color: $text_soft !important; font-size: 1.05rem;
-    max-width: 580px; margin: 0 auto 2.2rem auto; line-height: 1.65;
+    max-width: 580px; margin: 0 auto 2.6rem auto; line-height: 1.65;
     animation: fadeUp 0.7s ease both 0.25s;
 }
 
 /* ---------- CTA buttons row ---------- */
-.cta-row {
-    display: flex; gap: 0.9rem; justify-content: center;
-    margin-bottom: 2.4rem; flex-wrap: wrap;
+div.st-key-cta_row {
+    margin-top: 1.8rem; margin-bottom: 0.6rem;
     animation: fadeUp 0.7s ease both 0.4s;
 }
 
-/* Primary CTA (real Streamlit button) */
 div[data-testid="stButton"]:has(button[kind="primary"]) button {
     background: linear-gradient(90deg, $accent, #ff8a6b) !important;
     border: none !important;
@@ -114,7 +183,6 @@ div[data-testid="stButton"]:has(button[kind="primary"]) button:hover {
     box-shadow: 0 10px 28px rgba(239, 111, 91, 0.58);
 }
 
-/* Secondary CTA (glass outline) */
 div[data-testid="stButton"]:has(button[kind="secondary"]) button {
     background: $card_bg !important;
     border: 1px solid $card_border !important;
@@ -122,7 +190,7 @@ div[data-testid="stButton"]:has(button[kind="secondary"]) button {
     padding: 0.75rem 2rem !important;
     font-weight: 600 !important; font-size: 0.95rem !important;
     backdrop-filter: blur(10px);
-    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
     transition: transform 0.18s ease, background 0.18s ease;
 }
 div[data-testid="stButton"]:has(button[kind="secondary"]) button p,
@@ -133,9 +201,29 @@ div[data-testid="stButton"]:has(button[kind="secondary"]) button:hover {
     transform: translateY(-3px);
 }
 
+/* Learn More is a real <a href="#about-section"> anchor, not an
+   st.button — that's what makes native JS-free scroll-to-section
+   possible. Styled to match the secondary button exactly. */
+a.learn-more-link {
+    display: flex; align-items: center; justify-content: center;
+    background: $card_bg !important;
+    border: 1px solid $card_border !important;
+    border-radius: 32px !important;
+    padding: 0.75rem 2rem !important;
+    font-weight: 600 !important; font-size: 0.95rem !important;
+    color: $text_main !important; text-decoration: none;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    transition: transform 0.18s ease, background 0.18s ease;
+    width: 100%; height: 100%; box-sizing: border-box;
+}
+a.learn-more-link:hover {
+    transform: translateY(-3px);
+}
+
 /* ---------- Search bar (with icon) ---------- */
 .search-wrap {
-    width: 100%; max-width: 560px; margin: 0 auto;
+    width: 100%; max-width: 560px; margin: 0 auto 0.6rem auto;
     animation: fadeUp 0.7s ease both 0.55s;
 }
 div[data-testid="stTextInput"] { position: relative; }
@@ -151,24 +239,36 @@ div[data-testid="stTextInput"] input {
     border-radius: 32px !important;
     padding: 0.85rem 1.3rem 0.85rem 2.7rem !important;
     backdrop-filter: blur(14px);
-    box-shadow: 0 6px 22px rgba(0,0,0,0.10);
+    box-shadow: 0 6px 22px rgba(0,0,0,0.12);
     transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 div[data-testid="stTextInput"] input:focus {
-    box-shadow: 0 0 0 4px rgba(239, 111, 91, 0.22) !important;
+    box-shadow: 0 0 0 4px rgba(239, 111, 91, 0.24) !important;
     border-color: $accent !important;
 }
 div[data-testid="stTextInput"] input::placeholder {
     color: $input_placeholder !important; opacity: 1 !important;
 }
 
+/* ---------- Scroll-down hint ---------- */
+.scroll-hint {
+    text-align: center; color: $text_soft !important;
+    font-size: 1.6rem; margin-top: 1.4rem; opacity: 0.7;
+    animation: bounce 2s ease-in-out infinite;
+}
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+}
+
 /* ---------- Feature cards (below hero, normal page flow) ---------- */
 .features-section {
-    padding: 3rem 1rem 1rem 1rem;
+    padding: 1.4rem 1rem 0.4rem 1rem;
+    max-width: 900px;
+    margin: 0 auto;
 }
 .feature-row {
-    display: flex; justify-content: center; gap: 1.3rem;
-    flex-wrap: wrap;
+    display: flex; justify-content: center; gap: 1.3rem; flex-wrap: wrap;
 }
 .feature-card {
     background: $card_bg; border: 1px solid $card_border;
@@ -188,31 +288,130 @@ div[data-testid="stTextInput"] input::placeholder {
 .feature-title { font-weight: 700; color: $text_main !important; font-size: 0.92rem; margin-top: 0.3rem; }
 .feature-desc { color: $text_muted !important; font-size: 0.79rem; line-height: 1.5; margin-top: 0.3rem; }
 
-/* ---------- Learn More panel ---------- */
-.learn-more-box {
-    max-width: 640px; margin: 1.2rem auto 0 auto;
+/* ---------- About section (st.container(key="about") — a real DOM
+   parent, unlike a hand-written <div> that spans multiple
+   st.markdown calls and never actually nests). This container
+   itself IS the glass card. ---------- */
+div.st-key-about {
+    max-width: 800px; margin: 2.4rem auto 1rem auto;
+    padding: 2.4rem 2rem;
+    text-align: center;
     background: $card_bg; border: 1px solid $card_border;
-    border-radius: 18px; padding: 1.3rem 1.5rem;
-    backdrop-filter: blur(14px);
-    animation: fadeIn 0.4s ease both;
+    border-radius: 28px; backdrop-filter: blur(16px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
 }
-.learn-more-box, .learn-more-box p { color: $text_soft !important; font-size: 0.92rem; }
+.about-title {
+    font-size: 1.9rem; font-weight: 800; color: $text_main !important;
+    margin-bottom: 1rem;
+}
+.about-text {
+    color: $text_soft !important; font-size: 1rem; line-height: 1.7;
+    max-width: 620px; margin: 0 auto 1.8rem auto;
+}
+.about-bullets {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem;
+    margin-bottom: 2.2rem;
+}
+.about-bullet {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: $input_bg; border: 1px solid $card_border;
+    border-radius: 30px; padding: 0.5rem 1.1rem;
+    font-size: 0.85rem; font-weight: 600; color: $text_main !important;
+}
+.about-subheading {
+    font-size: 1.15rem; font-weight: 700; color: $text_main !important;
+    margin-bottom: 1.4rem;
+}
+.workflow-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0.5rem;
+}
+.workflow-step {
+    background: $input_bg; border: 1px solid $card_border;
+    border-radius: 16px; padding: 1rem 1.1rem; min-width: 120px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+    font-size: 1.4rem;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.workflow-step:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 26px rgba(239, 111, 91, 0.2);
+}
+.workflow-step span {
+    display: block; font-size: 0.76rem; font-weight: 600;
+    color: $text_main !important; margin-top: 0.4rem;
+}
+.workflow-arrow {
+    color: $accent !important; font-size: 1.3rem; font-weight: 700;
+    animation: arrowSlide 1.6s ease-in-out infinite;
+}
+@keyframes arrowSlide {
+    0%, 100% { transform: translateX(0); opacity: 0.6; }
+    50% { transform: translateX(4px); opacity: 1; }
+}
 
-/* ---------- Report section ---------- */
-.report-box {
+/* ---------- Post-hero content wrapper (report, errors) ----------
+   block-container has no padding/max-width anymore (needed so the hero
+   can span the full browser width), so anything rendered after the
+   hero needs its own centered width — this container provides that. */
+div.st-key-page_content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1.2rem;
+}
+
+/* ---------- Report section ----------
+   FIX: selector changed from ".report-box" (a hand-written <div> that
+   never actually nested the report content — see app.py docstring) to
+   "div.st-key-report_box" (a real st.container(key=...) parent). This
+   is what makes the dark-mode text-color overrides below actually
+   apply to the real report content instead of silently matching
+   nothing. */
+.report-heading {
+    font-size: 1.5rem; font-weight: 800; color: $text_main !important;
+    margin: 2rem auto 1rem auto; text-align: center;
+}
+div.st-key-report_box {
     background: $report_bg !important; border: 1px solid $card_border;
-    border-radius: 20px; padding: 2rem; margin-top: 1.8rem;
+    border-radius: 20px; padding: 2rem; margin: 0 auto;
+    max-width: 900px;
     box-shadow: 0 6px 28px rgba(0,0,0,0.09);
     backdrop-filter: blur(14px);
     animation: fadeUp 0.6s ease both;
 }
-.report-box h2, .report-box h3 { color: $text_main !important; }
-.report-box, .report-box p, .report-box li { color: $text_soft !important; }
+div.st-key-report_box,
+div.st-key-report_box p,
+div.st-key-report_box li,
+div.st-key-report_box span,
+div.st-key-report_box [data-testid="stMarkdownContainer"],
+div.st-key-report_box [data-testid="stMarkdownContainer"] p,
+div.st-key-report_box [data-testid="stMarkdownContainer"] li {
+    color: $text_soft !important;
+}
+div.st-key-report_box h1,
+div.st-key-report_box h2,
+div.st-key-report_box h3,
+div.st-key-report_box [data-testid="stMarkdownContainer"] h1,
+div.st-key-report_box [data-testid="stMarkdownContainer"] h2,
+div.st-key-report_box [data-testid="stMarkdownContainer"] h3 {
+    color: $text_main !important;
+}
 
 /* ---------- Footer ---------- */
 .app-footer {
-    text-align: center; color: $text_muted !important;
-    font-size: 0.78rem; margin-top: 2.6rem; opacity: 0.8;
+    width: 100%;
+    border-top: 1px solid $card_border;
+    padding: 1.7rem 1rem;
+    margin-top: 0 !important;
+    text-align: center;
+}
+.footer-line {
+    color: $text_muted !important;
+    font-size: 0.85rem;
+}
+div.st-key-page_content {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
 }
 
 /* ---------- Keyframes ---------- */
@@ -223,15 +422,88 @@ div[data-testid="stTextInput"] input::placeholder {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-    .hero-title { font-size: 2.3rem; }
-    .hero-section { min-height: 80vh; }
+    .hero-title { font-size: 2.2rem; }
+    div.st-key-hero { min-height: 460px; border-radius: 24px; }
     .feature-card { width: 160px; }
+    div.st-key-navbar { max-width: 94%; padding: 0.5rem 1rem; }
+    .nav-links { gap: 0.9rem; }
 }
 @media (max-width: 600px) {
-    .hero-title { font-size: 1.9rem; }
+    .hero-title { font-size: 1.8rem; }
     .hero-subtitle { font-size: 0.92rem; }
-    .nav-links span:not(:last-child) { display: none; }
+    /* On narrow phones, the real aspect-ratio would squash the hero
+       far too short to hold its content, so min-height takes over as
+       the effective driver here — this trades a little side-cropping
+       for a usable layout, which is the right call on small screens. */
+    div.st-key-hero { min-height: 560px; padding: 1.2rem 1.2rem 2rem 1.2rem; }
+    .nav-links { gap: 0.6rem; font-size: 0.8rem; }
+    .nav-link { font-size: 0.8rem; }
     .feature-row { flex-direction: column; align-items: center; }
     .feature-card { width: 100%; max-width: 260px; }
-    .cta-row { flex-direction: column; align-items: center; }
+    /* Row stacks vertically on phones, so rotate the → arrows to ↓ */
+    .workflow-row { flex-direction: column; }
+    .workflow-arrow { transform: rotate(90deg); }
+    @keyframes arrowSlide {
+        0%, 100% { transform: rotate(90deg) translateX(0); opacity: 0.6; }
+        50% { transform: rotate(90deg) translateX(4px); opacity: 1; }
+    }
+    /* Streamlit's own column layout already stacks on narrow screens */
+}
+
+/* ---------- Fix: remove Streamlit's own rounded app-container & clipping toolbar ---------- */
+
+/* Make Streamlit's default top toolbar (Deploy button / menu) transparent so it
+   stops visually cutting off the top of our custom sticky navbar. */
+header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* Streamlit wraps the whole app in a rounded "card" container by default —
+   this is what's rounding off the bottom-left/bottom-right corners. Force it
+   back to sharp corners (and drop the shadow that comes with it). */
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+.stApp {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+[data-testid="stAppViewContainer"] > .main,
+[data-testid="stMain"] {
+    padding-top: 0 !important;
+}
+div[data-testid="stDecoration"] {
+    display: none !important;
+}
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+[data-testid="stAppViewContainer"] > .main > div:first-child {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+/* Kill the flex gap Streamlit adds between header and main content */
+[data-testid="stAppViewContainer"] > div {
+    gap: 0 !important;
+}
+
+/* Fully remove the header from layout instead of just zeroing height,
+   in case any padding/border was still contributing */
+header[data-testid="stHeader"] {
+    display: none !important;
+}
+
+section[data-testid="stMain"] {
+    padding-top: 0 !important;
+}
+
+[data-testid="stAppViewContainer"] > div {
+    padding-top: 0 !important;
+    gap: 0 !important;
+}
+
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
 }
