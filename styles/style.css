@@ -451,54 +451,7 @@ div.st-key-navbar {
 .nav-link {
     font-size: 0.75rem;
 }
-@media (max-width: 600px) {
 
-    /* ---------- Navbar ---------- */
-    div.st-key-navbar {
-        top: 10px;
-        width: calc(100% - 16px);
-        margin: 10px auto -60px auto;
-        padding: 0.35rem 0.8rem;
-        border-radius: 24px;
-    }
-
-    .nav-brand {
-        font-size: 0.9rem;
-    }
-
-    .nav-links {
-        gap: 0.5rem;
-    }
-
-    .nav-link {
-        font-size: 0.75rem;
-    }
-
-    /* Force navbar to stay one row on mobile instead of wrapping */
-    div.st-key-navbar div[data-testid="stHorizontalBlock"] {
-        flex-wrap: nowrap !important;
-    }
-    div.st-key-navbar div[data-testid="column"] {
-        width: auto !important;
-        flex: unset !important;
-    }
-    div.st-key-navbar div[data-testid="column"]:first-child {
-        flex: 1 1 auto !important;
-        min-width: 0;
-    }
-
-    /* Shrink nav links so everything fits on one line on small screens */
-    .nav-links {
-        gap: 0.4rem !important;
-    }
-    .nav-link {
-        font-size: 0.68rem !important;
-    }
-    .nav-brand {
-        font-size: 0.85rem !important;
-    }
-
-    /* rest of your existing mobile rules continue below (hero, search, feature cards, workflow, etc.) */
 
     /* ---------- Hero ---------- */
     .hero-title {
