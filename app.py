@@ -31,6 +31,14 @@ doesn't actually nest in Streamlit (each st.markdown() is its own
 isolated HTML fragment), which was silently breaking the dark-mode
 text color overrides here before (the report text was never really
 "inside" .report-box, so the CSS color rules never matched it).
+
+NAVBAR MARKUP NOTE:
+render_navbar()'s HTML is built as ONE unindented string (not an
+indented triple-quoted block). Streamlit's st.markdown() runs content
+through a Markdown parser before HTML, and Markdown treats any line
+indented 4+ spaces as a literal code block — that will silently print
+raw tags instead of rendering the navbar. Keep this single-line,
+zero-indent style for any future HTML edits here.
 """
 
 import base64
@@ -170,27 +178,25 @@ def load_css(theme: dict) -> None:
 # Render helpers
 # ----------------------------------------------------------------------
 def render_navbar(dark_mode: bool) -> bool:
-    """Render responsive sticky navbar."""
+    """Render responsive sticky navbar.
+
+    IMPORTANT: this HTML must stay a single unindented string — see the
+    NAVBAR MARKUP NOTE in the module docstring. An indented triple-quoted
+    string here gets treated as a Markdown code block and prints raw
+    tags instead of rendering.
+    """
 
     nav_col, toggle_col = st.columns([8, 1], vertical_alignment="center")
 
     with nav_col:
         st.markdown(
-            """
-            <div class="nav-inner">
-
-                <div class="nav-brand">
-                    🌿 Cortex Scholar
-                </div>
-
-                <div class="nav-links">
-                    <a class="nav-link" href="#search-section">Research</a>
-                    <a class="nav-link" href="#report-section">Reports</a>
-                    <a class="nav-link" href="#about-section">About</a>
-                </div>
-
-            </div>
-            """,
+            '<div class="nav-inner">'
+            '<div class="nav-brand">🌿 Cortex Scholar</div>'
+            '<div class="nav-links">'
+            '<a class="nav-link" href="#search-section">Research</a>'
+            '<a class="nav-link" href="#report-section">Reports</a>'
+            '<a class="nav-link" href="#about-section">About</a>'
+            "</div></div>",
             unsafe_allow_html=True,
         )
 
@@ -203,6 +209,7 @@ def render_navbar(dark_mode: bool) -> bool:
         )
 
     return new_dark_mode
+
 
 def render_hero_text() -> None:
     """Render the large heading and subtitle."""
