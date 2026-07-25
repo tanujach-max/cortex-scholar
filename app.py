@@ -170,32 +170,39 @@ def load_css(theme: dict) -> None:
 # Render helpers
 # ----------------------------------------------------------------------
 def render_navbar(dark_mode: bool) -> bool:
-    """Render the sticky glass navbar with real anchor-link navigation.
+    """Render responsive sticky navbar."""
 
-    Input : dark_mode (bool) — current theme state
-    Output: bool — the (possibly changed) dark_mode value, after handling
-            the toggle widget placed inside this same navbar row.
-    """
-    nav_html_col, toggle_col = st.columns([6, 1])
-    with nav_html_col:
+    nav_col, toggle_col = st.columns([8, 1], vertical_alignment="center")
+
+    with nav_col:
         st.markdown(
-            '<div class="nav-inner">'
-            '<div class="nav-brand"><span class="nav-emoji">🌿</span>Cortex Scholar</div>'
-            '<div class="nav-links">'
-            '<a class="nav-link" href="#search-section">Research</a>'
-            '<a class="nav-link" href="#report-section">Reports</a>'
-            '<a class="nav-link" href="#about-section">About</a>'
-            "</div></div>",
+            """
+            <div class="nav-inner">
+
+                <div class="nav-brand">
+                    🌿 Cortex Scholar
+                </div>
+
+                <div class="nav-links">
+                    <a class="nav-link" href="#search-section">Research</a>
+                    <a class="nav-link" href="#report-section">Reports</a>
+                    <a class="nav-link" href="#about-section">About</a>
+                </div>
+
+            </div>
+            """,
             unsafe_allow_html=True,
         )
+
     with toggle_col:
         new_dark_mode = st.toggle(
             "🌙" if not dark_mode else "☀️",
             value=dark_mode,
             key="dark_mode_toggle",
+            label_visibility="collapsed",
         )
-    return new_dark_mode
 
+    return new_dark_mode
 
 def render_hero_text() -> None:
     """Render the large heading and subtitle."""

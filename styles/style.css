@@ -429,25 +429,80 @@ div.st-key-page_content {
     .nav-links { gap: 0.9rem; }
 }
 @media (max-width: 600px) {
-    .hero-title { font-size: 1.8rem; }
-    .hero-subtitle { font-size: 0.92rem; }
-    /* On narrow phones, the real aspect-ratio would squash the hero
-       far too short to hold its content, so min-height takes over as
-       the effective driver here — this trades a little side-cropping
-       for a usable layout, which is the right call on small screens. */
-    div.st-key-hero { min-height: 560px; padding: 1.2rem 1.2rem 2rem 1.2rem; }
-    .nav-links { gap: 0.6rem; font-size: 0.8rem; }
-    .nav-link { font-size: 0.8rem; }
-    .feature-row { flex-direction: column; align-items: center; }
-    .feature-card { width: 100%; max-width: 260px; }
-    /* Row stacks vertically on phones, so rotate the → arrows to ↓ */
-    .workflow-row { flex-direction: column; }
-    .workflow-arrow { transform: rotate(90deg); }
-    @keyframes arrowSlide {
-        0%, 100% { transform: rotate(90deg) translateX(0); opacity: 0.6; }
-        50% { transform: rotate(90deg) translateX(4px); opacity: 1; }
+
+    /* ---------- Navbar ---------- */
+   /* ---------- Navbar ---------- */
+div.st-key-navbar {
+    top: 10px;
+    width: calc(100% - 16px);
+    margin: 10px auto -60px auto;
+    padding: 0.35rem 0.8rem;
+    border-radius: 24px;
+}
+
+.nav-brand {
+    font-size: 0.9rem;
+}
+
+.nav-links {
+    gap: 0.5rem;
+}
+
+.nav-link {
+    font-size: 0.75rem;
+}
+
+    /* ---------- Hero ---------- */
+    .hero-title {
+        font-size: 1.55rem;
+        line-height: 1.2;
     }
-    /* Streamlit's own column layout already stacks on narrow screens */
+
+    .hero-subtitle {
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+
+    div.st-key-hero {
+        min-height: 500px;
+        padding: 1rem;
+    }
+
+    /* ---------- Search ---------- */
+    div[data-testid="stTextInput"] input {
+        padding: 0.65rem 1rem 0.65rem 2.5rem !important;
+    }
+
+    /* ---------- Feature cards ---------- */
+    .feature-row {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .feature-card {
+        width: 100%;
+        max-width: 260px;
+    }
+
+    /* ---------- Workflow ---------- */
+    .workflow-row {
+        flex-direction: column;
+    }
+
+    .workflow-arrow {
+        transform: rotate(90deg);
+    }
+
+    @keyframes arrowSlide {
+        0%,100% {
+            transform: rotate(90deg) translateX(0);
+            opacity: 0.6;
+        }
+        50% {
+            transform: rotate(90deg) translateX(4px);
+            opacity: 1;
+        }
+    }
 }
 
 /* ---------- Fix: remove Streamlit's own rounded app-container & clipping toolbar ---------- */
